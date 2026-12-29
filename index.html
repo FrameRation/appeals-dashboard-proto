@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <meta name="yandex" content="noindex, nofollow" />
+  <title>Analytics View</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --pos: #15803d;
+      --neg: #b91c1c;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    /* Gate screen */
+    .gate {
+      max-width: 380px;
+      margin: 14vh auto 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+    }
+    .gate h1 { font-size: 18px; margin: 0 0 8px; }
+    .gate p { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+    .gate input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .gate button {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .gate .err {
+      color: var(--neg);
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+    /* Dashboard */
+    .hidden { display: none !important; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    header h1 { font-size: 20px; margin: 0; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ctrl-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+    .ctrl-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .seg {
+      display: flex;
+      gap: 6px;
+    }
+    .seg button {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; }
+    .kpi .delta { font-size: 12px; font-weight: 600; }
+    .delta.up { color: var(--neg); }
+    .delta.down { color: var(--pos); }
+    .delta.flat { color: var(--muted); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 { font-size: 15px; margin: 0 0 10px; }
+    #chart { width: 100%; height: 340px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:last-child td { border-bottom: 0; font-weight: 600; }
+    @media (max-width: 600px) {
+      .wrap { padding: 12px; }
+      header h1 { font-size: 18px; }
+      .kpi .val { font-size: 22px; }
+      #chart { height: 290px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="gate" class="gate">
+    <h1>Доступ по ключу</h1>
+    <p>Данные зашифрованы. Введите ключ или откройте полную ссылку с ключом.</p>
+    <input id="keyInput" type="password" placeholder="Ключ доступа" autocomplete="off" />
+    <button id="unlockBtn" type="button">Открыть</button>
+    <div id="gateErr" class="err"></div>
+  </div>
+
+  <div id="app" class="wrap hidden">
+    <header>
+      <div>
+        <h1 id="pageTitle"></h1>
+        <div id="pageSub" class="sub"></div>
+      </div>
+      <div id="updatedAt" class="sub"></div>
+    </header>
+
+    <section class="controls">
+      <div class="ctrl-box">
+        <div class="ctrl-label">Направление</div>
+        <div id="domainSeg" class="seg"></div>
+      </div>
+      <div class="ctrl-box">
+        <div class="ctrl-label">Режим</div>
+        <div id="modeSeg" class="seg">
+          <button type="button" data-mode="day" class="active">День</button>
+          <button type="button" data-mode="week">Неделя (7 дн.)</button>
+        </div>
+      </div>
+      <div class="ctrl-box">
+        <div class="ctrl-label">Отчётная дата</div>
+        <select id="dateSelect"></select>
+      </div>
+    </section>
+
+    <section id="kpis" class="kpis"></section>
+
+    <section class="card">
+      <h2 id="chartTitle">Динамика по дням</h2>
+      <div id="chart"></div>
+    </section>
+
+    <section class="card">
+      <h2 id="tableTitle">Разбивка по каналам</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Канал</th>
+            <th class="num">Обращений</th>
+            <th class="num">Доля</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="./echarts.min.js"></script>
+  <script>
+    (function () {
+      let DATA = null;
+      let state = { domain: "d1", mode: "day", date: null };
+      let chart = null;
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function decryptBundle(bundle, passphrase) {
+        const enc = new TextEncoder();
+        const keyHash = await crypto.subtle.digest("SHA-256", enc.encode(passphrase));
+        const cryptoKey = await crypto.subtle.importKey(
+          "raw",
+          keyHash,
+          { name: "AES-GCM" },
+          false,
+          ["decrypt"]
+        );
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: b64ToBytes(bundle.iv) },
+          cryptoKey,
+          b64ToBytes(bundle.ct)
+        );
+        return JSON.parse(new TextDecoder("utf-8").decode(plainBuf));
+      }
+
+      function getHashKey() {
+        const raw = (window.location.hash || "").replace(/^#/, "").trim();
+        if (!raw) return "";
+        if (raw.includes("=")) {
+          const params = new URLSearchParams(raw);
+          return (params.get("k") || "").trim();
+        }
+        return decodeURIComponent(raw);
+      }
+
+      function fmtInt(n) {
+        return Math.round(Number(n || 0)).toLocaleString("ru-RU");
+      }
+
+      function fmtDateRu(iso) {
+        const p = iso.split("-");
+        return `${p[2]}.${p[1]}.${p[0]}`;
+      }
+
+      function deltaHtml(curr, prev) {
+        if (prev === null || prev === undefined || prev === 0) {
+          return '<div class="delta flat">нет базы для сравнения</div>';
+        }
+        const pct = ((curr - prev) / prev) * 100;
+        const sign = pct > 0 ? "+" : "";
+        const cls = pct > 0.05 ? "up" : (pct < -0.05 ? "down" : "flat");
+        return `<div class="delta ${cls}">${sign}${pct.toFixed(1)}% к пред. периоду</div>`;
+      }
+
+      function initDashboard() {
+        document.getElementById("pageTitle").textContent = DATA.meta.title;
+        document.getElementById("pageSub").textContent = DATA.meta.subtitle;
+        document.getElementById("updatedAt").textContent = `Обновлено: ${DATA.meta.updated_at}`;
+
+        const domainSeg = document.getElementById("domainSeg");
+        domainSeg.innerHTML = "";
+        const keys = Object.keys(DATA.domains);
+        state.domain = keys[0];
+
+        keys.forEach((dk) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = DATA.domains[dk].short;
+          btn.dataset.domain = dk;
+          if (dk === state.domain) btn.classList.add("active");
+          btn.addEventListener("click", () => {
+            state.domain = dk;
+            domainSeg.querySelectorAll("button").forEach((b) =>
+              b.classList.toggle("active", b.dataset.domain === dk)
+            );
+            populateDates(true);
+            render();
+          });
+          domainSeg.appendChild(btn);
+        });
+
+        const modeSeg = document.getElementById("modeSeg");
+        modeSeg.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.mode = btn.dataset.mode;
+            modeSeg.querySelectorAll("button").forEach((b) =>
+              b.classList.toggle("active", b.dataset.mode === state.mode)
+            );
+            render();
+          });
+        });
+
+        document.getElementById("dateSelect").addEventListener("change", (e) => {
+          state.date = e.target.value;
+          render();
+        });
+
+        populateDates(false);
+        document.getElementById("gate").classList.add("hidden");
+        document.getElementById("app").classList.remove("hidden");
+
+        if (window.echarts) {
+          chart = window.echarts.init(document.getElementById("chart"));
+          window.addEventListener("resize", () => chart && chart.resize());
+        }
+        render();
+      }
+
+      function populateDates(keepIfExists) {
+        const rows = DATA.domains[state.domain].rows;
+        const sel = document.getElementById("dateSelect");
+        const prev = state.date;
+        sel.innerHTML = "";
+        rows.forEach((r) => {
+          const opt = document.createElement("option");
+          opt.value = r.report_date;
+          opt.textContent = fmtDateRu(r.report_date);
+          sel.appendChild(opt);
+        });
+        const exists = keepIfExists && rows.some((r) => r.report_date === prev);
+        state.date = exists ? prev : rows[rows.length - 1].report_date;
+        sel.value = state.date;
+      }
+
+      function render() {
+        const dom = DATA.domains[state.domain];
+        const rows = dom.rows;
+        const row = rows.find((r) => r.report_date === state.date) || rows[rows.length - 1];
+        const isDay = state.mode === "day";
+
+        const total = isDay ? row.total_appeals : row.roll7_total;
+        const prevTotal = isDay ? row.prev_day_total : row.prev_roll7_total;
+        const focus = isDay ? row.focus_topic : row.roll7_focus;
+        const prevFocus = isDay ? row.prev_day_focus : row.prev_roll7_focus;
+        const kc = isDay ? row.kc : row.roll7_kc;
+        const fz59 = isDay ? row.fz59 : row.roll7_fz59;
+        const offices = isDay ? row.offices : row.roll7_offices;
+        const share = total > 0 ? (focus / total) * 100 : 0;
+
+        const periodText = isDay
+          ? `за ${fmtDateRu(row.report_date)}`
+          : `за 7 дней по ${fmtDateRu(row.report_date)}`;
+
+        document.getElementById("kpis").innerHTML = `
+          <div class="kpi">
+            <div class="label">Всего обращений (${periodText})</div>
+            <div class="val">${fmtInt(total)}</div>
+            ${deltaHtml(total, prevTotal)}
+          </div>
+          <div class="kpi">
+            <div class="label">${dom.focus_title}</div>
+            <div class="val">${fmtInt(focus)}</div>
+            ${deltaHtml(focus, prevFocus)}
+          </div>
+          <div class="kpi">
+            <div class="label">Доля «${dom.focus_title}»</div>
+            <div class="val">${share.toFixed(1)}%</div>
+            <div class="delta flat">${dom.short}</div>
+          </div>
+        `;
+
+        document.getElementById("tableTitle").textContent = `Разбивка по каналам (${periodText})`;
+        const channels = [
+          { name: "Контакт-центр", val: kc },
+          { name: "59 ФЗ", val: fz59 },
+        ];
+        if (dom.has_offices) channels.push({ name: "Клиентские офисы", val: offices });
+
+        const tbody = document.getElementById("tableBody");
+        tbody.innerHTML = channels
+          .map((c) => {
+            const p = total > 0 ? ((c.val / total) * 100).toFixed(1) : "0.0";
+            return `<tr><td>${c.name}</td><td class="num">${fmtInt(c.val)}</td><td class="num">${p}%</td></tr>`;
+          })
+          .join("") + `<tr><td>Итого</td><td class="num">${fmtInt(total)}</td><td class="num">100.0%</td></tr>`;
+
+        document.getElementById("chartTitle").textContent = `${dom.short}: динамика по дням`;
+        if (chart) {
+          const xDates = rows.map((r) => fmtDateRu(r.report_date).slice(0, 5));
+          const series = [
+            { name: "Контакт-центр", type: "bar", stack: "total", data: rows.map((r) => r.kc), itemStyle: { color: "#3b82f6" } },
+            { name: "59 ФЗ", type: "bar", stack: "total", data: rows.map((r) => r.fz59), itemStyle: { color: "#60a5fa" } },
+          ];
+          if (dom.has_offices) {
+            series.push({ name: "Клиентские офисы", type: "bar", stack: "total", data: rows.map((r) => r.offices), itemStyle: { color: "#10b981" } });
+          }
+          series.push({
+            name: dom.focus_title,
+            type: "line",
+            smooth: true,
+            symbolSize: 6,
+            data: rows.map((r) => r.focus_topic),
+            itemStyle: { color: "#f59e0b" },
+            lineStyle: { width: 2.5 },
+          });
+
+          chart.setOption({
+            tooltip: { trigger: "axis" },
+            legend: { top: 0, type: "scroll" },
+            grid: { left: 42, right: 14, top: 38, bottom: 28 },
+            xAxis: { type: "category", data: xDates },
+            yAxis: { type: "value" },
+            series,
+          }, true);
+        }
+      }
+
+      async function tryUnlock(passphrase) {
+        const errEl = document.getElementById("gateErr");
+        errEl.textContent = "";
+        if (!passphrase) return;
+        try {
+          const resp = await fetch("./data.enc.json", { cache: "no-store" });
+          if (!resp.ok) throw new Error("Файл данных недоступен");
+          const bundle = await resp.json();
+          DATA = await decryptBundle(bundle, passphrase);
+          initDashboard();
+        } catch (e) {
+          errEl.textContent = "Неверный ключ доступа или данные не расшифрованы.";
+        }
+      }
+
+      document.getElementById("unlockBtn").addEventListener("click", () => {
+        tryUnlock(document.getElementById("keyInput").value.trim());
+      });
+      document.getElementById("keyInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") tryUnlock(e.target.value.trim());
+      });
+
+      const autoKey = getHashKey();
+      if (autoKey) tryUnlock(autoKey);
+    })();
+  </script>
+</body>
+</html>
